@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(
                 state.visualStyle, state.darkTheme, state.metrics, state.selfProfile,
                 state.soundSettings, state.privacySettings, state.selfXStatus, state.folders,
-                state.chatSortMode, state.nowPlayingEnabled, state.isDemoMode,
+                state.chatSortMode, state.nowPlayingEnabled, state.passcodeSettings, state.isDemoMode,
             ) {
                 if (!state.isDemoMode) {
                     AndroidPrefsStorage.save(this@MainActivity, state)
@@ -470,7 +470,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        (application as JimmNextApplication).isAppInForeground = true
+        val app = application as JimmNextApplication
+        app.isAppInForeground = true
+        app.store.checkAutoLockIfNeeded()
         val granted = NowPlayingListenerService.isGranted(this)
         musicGrantedState.value = granted
         if (granted) NowPlayingListenerService.refreshActiveTrack(this)

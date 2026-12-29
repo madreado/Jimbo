@@ -464,8 +464,119 @@ private fun SoundPresetGroup(
 internal fun SettingsPrivacyTab(state: MessengerUiState, store: MessengerStore) {
     val palette = LocalJimmColors.current
     val p = state.privacySettings
+    val pc = state.passcodeSettings
     var manualBan by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
+    var pinErr by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Локальный код-пароль (Passcode Lock, PBKDF2-HMAC-SHA256)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(JimmIcons.Lock, contentDescription = null, tint = if (pc.enabled) palette.accent else palette.textSecondary, modifier = Modifier.size(18.dp))
+                    Text("Код-пароль (Passcode Lock)", color = palette.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                if (pc.enabled) {
+                    Text(
+                        "🔒 Заблокировать",
+                        color = palette.accent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { store.lockAppNow() },
+                    )
+                }
+            }
+            Text(
+                "Блокирует интерфейс до ввода пароля (уведомления продолжают приходить). Хранится как PBKDF2-хэш с солью; файл SQLite на диске не шифрует.",
+                color = palette.textSecondary,
+                fontSize = 11.5.sp,
+                lineHeight = 15.5.sp,
+            )
+            OutlinedTextField(
+                value = newPin,
+                onValueChange = { newPin = it; pinErr = null },
+                label = { Text(if (pc.enabled) "Новый код-пароль (мин. 4 симв.)" else "Код-пароль (мин. 4 символа)") },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = confirmPin,
+                onValueChange = { confirmPin = it; pinErr = null },
+                label = { Text("Повторите код-пароль") },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            pinErr?.let { Text(it, color = palette.statusDnd, fontSize = 11.5.sp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        when {
+                            newPin.trim().length < 4 -> pinErr = "Минимум 4 символа"
+                            newPin.trim() != confirmPin.trim() -> pinErr = "Пароли не совпадают"
+                            else -> {
+                                store.setPasscode(newPin)
+                                newPin = ""
+                                confirmPin = ""
+                                pinErr = null
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = Color(0xFF04210F)),
+                    modifier = Modifier.weight(1f).height(42.dp),
+                ) {
+                    Text(if (pc.enabled) "Сменить пароль" else "Включить пароль", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (pc.enabled) {
+                    OutlinedButton(
+                        onClick = { store.disablePasscode(); newPin = ""; confirmPin = "" },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(42.dp),
+                    ) {
+                        Text("Отключить", color = palette.statusDnd, fontSize = 12.5.sp)
+                    }
+                }
+            }
+            if (pc.enabled) {
+                Text("Автоблокировка при бездействии:", color = palette.textSecondary, fontSize = 11.5.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf(0 to "Выкл", 1 to "1м", 5 to "5м", 15 to "15м", 60 to "1ч").forEach { (mins, label) ->
+                        val on = pc.autoLockMinutes == mins
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (on) palette.accentSoft else palette.background)
+                                .border(0.8.dp, if (on) palette.accent else palette.border, RoundedCornerShape(9.dp))
+                                .clickable { store.setAutoLockMinutes(mins) }
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, color = if (on) palette.accent else palette.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                SettingSwitchRow(
+                    "Скрывать текст уведомлений при блокировке",
+                    pc.hideNotificationText,
+                    store::setHideNotificationTextWhenLocked,
+                )
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()

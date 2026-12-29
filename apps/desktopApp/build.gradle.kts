@@ -30,11 +30,17 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Jimbo"
-            packageVersion = "1.7.0"
+            packageVersion = "1.7.1"
             description = "Jimbo — multiplatform OSCAR / ICQ client"
             vendor = "Jimbo"
             windows {
                 iconFile.set(project.file("icons/jimbo.ico"))
+                menu = true
+                menuGroup = "Jimbo"
+                shortcut = true
+                dirChooser = true
+                perUserInstall = true
+                upgradeUuid = "b4e8f7c2-9d3a-4c11-8a6e-5f2b7d1c90a4"
             }
         }
     }

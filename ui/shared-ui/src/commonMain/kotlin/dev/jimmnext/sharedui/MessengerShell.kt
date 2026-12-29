@@ -79,6 +79,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
@@ -130,12 +131,35 @@ fun JimmNextApp(
     val effectiveDispatcher = backDispatcher ?: remember { JimmBackDispatcher() }
     val animDur = if (state.metrics.reducedMotion) 1 else 230
 
+    // Проверка автоблокировки код-паролем каждые 10 секунд
+    LaunchedEffect(state.passcodeSettings.enabled, state.passcodeSettings.autoLockMinutes, state.isAppLocked) {
+        if (state.passcodeSettings.enabled && state.passcodeSettings.autoLockMinutes > 0 && !state.isAppLocked) {
+            store.recordUserActivity()
+            while (true) {
+                kotlinx.coroutines.delay(10_000L)
+                store.checkAutoLockIfNeeded()
+            }
+        }
+    }
+
     CompositionLocalProvider(LocalBackDispatcher provides effectiveDispatcher) {
         JimmTheme(
             style = state.visualStyle,
             darkTheme = state.darkTheme,
             metrics = state.metrics,
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(PointerEventPass.Initial)
+                                store.recordUserActivity()
+                            }
+                        }
+                    },
+            ) {
             AnimatedContent(
                 targetState = state.isLoggedIn,
                 transitionSpec = {
@@ -168,6 +192,14 @@ fun JimmNextApp(
                         mediaCallbacks = mediaCallbacks,
                     )
                 }
+            }
+            if (state.isAppLocked) {
+                PasscodeLockOverlay(
+                    hideNotificationText = state.passcodeSettings.hideNotificationText,
+                    onUnlock = store::verifyAndUnlock,
+                    onForgotAndLogout = store::forgotPasscodeAndLogout,
+                )
+            }
             }
         }
     }
@@ -355,8 +387,13 @@ private fun MessengerShell(
             PresenceQuickModal(
                 currentMainStatus = state.selfMainStatus,
                 currentXStatus = state.selfXStatus,
+                isOnlineConnected = state.isOnlineConnected,
+                isManualOffline = state.isManualOffline,
+                isDemoMode = state.isDemoMode,
                 onPickMainStatus = store::setSelfMainStatus,
                 onPickXStatus = store::setSelfXStatus,
+                onDisconnectManual = store::disconnectManual,
+                onReconnect = store::reconnectNow,
                 onClose = { store.togglePresenceSheet(false) },
             )
         }
@@ -503,13 +540,14 @@ private fun SidebarPane(
                     Text(
                         when {
                             state.isDemoMode -> "${statusLabelFor(state.selfMainStatus)} · ${state.selfServerLabel}"
+                            state.isManualOffline -> "Офлайн (вручную) · ${state.selfServerLabel}"
                             state.isReconnecting -> "Переподключение… · ${state.selfServerLabel}"
                             state.isConnecting -> "Подключение… · ${state.selfServerLabel}"
                             !state.isOnlineConnected -> "Нет связи · ${state.selfServerLabel}"
                             else -> "${statusLabelFor(state.selfMainStatus)} · ${state.selfServerLabel}"
                         },
                         color = when {
-                            state.isDemoMode -> palette.textSecondary
+                            state.isDemoMode || state.isManualOffline -> palette.textSecondary
                             state.isConnecting || state.isReconnecting -> palette.statusAway
                             !state.isOnlineConnected -> palette.statusDnd
                             else -> palette.textSecondary
@@ -521,6 +559,19 @@ private fun SidebarPane(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (state.passcodeSettings.enabled && !state.isDemoMode) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (isCompact) 34.dp else 30.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.surface)
+                            .border(0.6.dp, palette.border, RoundedCornerShape(10.dp))
+                            .jimboBouncyClickable(pressedScale = 0.88f) { store.lockAppNow() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(JimmIcons.Lock, contentDescription = "Заблокировать", tint = palette.accent, modifier = Modifier.size(15.dp))
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(if (isCompact) 34.dp else 30.dp)
@@ -2293,7 +2344,11 @@ private fun ConnectionStatusBanner(
     val palette = LocalJimmColors.current
     val showBanner = !state.isDemoMode && state.isLoggedIn && (!state.isOnlineConnected || state.isReconnecting)
     AnimatedVisibility(visible = showBanner) {
-        val accent = if (state.isReconnecting) palette.statusAway else palette.statusDnd
+        val accent = when {
+            state.isReconnecting -> palette.statusAway
+            state.isManualOffline -> palette.textSecondary
+            else -> palette.statusDnd
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2304,6 +2359,7 @@ private fun ConnectionStatusBanner(
         ) {
             Text(
                 text = when {
+                    state.isManualOffline -> "Отключено вручную — история и черновики доступны"
                     state.isConnecting || state.isReconnecting -> "Подключение к ${state.selfServerLabel}…"
                     else -> state.connectionError?.let { "Нет связи: $it" } ?: "Нет связи с сервером"
                 },
@@ -2316,8 +2372,8 @@ private fun ConnectionStatusBanner(
             )
             if (!state.isConnecting) {
                 Text(
-                    "Повторить",
-                    color = accent,
+                    if (state.isManualOffline) "Подключиться" else "Повторить",
+                    color = if (state.isManualOffline) palette.accent else accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -2511,6 +2567,7 @@ internal fun selfEffectiveStatusColor(
     palette: dev.jimmnext.designsystem.JimmColors,
 ): Color = when {
     state.isDemoMode -> statusColorFor(state.selfMainStatus, palette)
+    state.isManualOffline -> palette.statusOffline
     state.isOnlineConnected -> statusColorFor(state.selfMainStatus, palette)
     state.isConnecting || state.isReconnecting -> palette.statusAway
     else -> palette.statusDnd

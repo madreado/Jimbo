@@ -69,6 +69,8 @@ import dev.jimmnext.sharedui.MessengerStore
 import dev.jimmnext.sharedui.SoundPresetUi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +107,9 @@ fun main() = application {
             mediaBridge = JimmOnlineMediaClient(),
             soundLibrary = soundItems,
             soundPlayer = DesktopSoundEngine::playPresetOrFile,
+            onIncomingNotification = { _, senderTitle, text ->
+                DesktopTrayNotifier.showNotification(senderTitle, text)
+            },
             adapterFactory = { req, onLabLine ->
                 when (req.protocolId) {
                     ProtocolId.XMPP -> XmppProtocolAdapter(
@@ -168,7 +173,22 @@ fun main() = application {
     }
 
     DisposableEffect(Unit) {
+        DesktopTrayNotifier.install(
+            onOpen = {
+                windowState.isMinimized = false
+            },
+            onLockApp = { store.lockAppNow() },
+            onToggleConnection = {
+                val st = store.state.value
+                if (st.isLoggedIn && !st.isDemoMode) {
+                    if (st.isOnlineConnected || st.isConnecting || st.isReconnecting) store.disconnectManual()
+                    else store.reconnectNow()
+                }
+            },
+            onExit = ::exitApplication,
+        )
         onDispose {
+            DesktopTrayNotifier.uninstall()
             if (!store.state.value.isDemoMode) {
                 DesktopPrefsStorage.save(store.state.value)
             }
@@ -187,9 +207,15 @@ fun main() = application {
         icon = appIconBitmap?.let { BitmapPainter(it) },
         undecorated = true,
         onPreviewKeyEvent = { ev ->
-            if (ev.type == KeyEventType.KeyDown && ev.key == Key.Escape) {
-                backDispatcher.dispatchBack()
-            } else false
+            store.recordUserActivity()
+            when {
+                ev.type == KeyEventType.KeyDown && ev.key == Key.Escape -> backDispatcher.dispatchBack()
+                ev.type == KeyEventType.KeyDown && ev.key == Key.L && (ev.isCtrlPressed || ev.isMetaPressed) -> {
+                    store.lockAppNow()
+                    true
+                }
+                else -> false
+            }
         },
     ) {
         val state by store.state.collectAsState()
@@ -205,6 +231,7 @@ fun main() = application {
             state.folders,
             state.chatSortMode,
             state.nowPlayingEnabled,
+            state.passcodeSettings,
             state.isDemoMode,
         ) {
             if (!state.isDemoMode) {
@@ -224,6 +251,14 @@ fun main() = application {
                     appIcon = appIconBitmap,
                     isMaximized = windowState.placement == WindowPlacement.Maximized,
                     subtitle = if (state.isLoggedIn) "${state.selfUin} · ${state.selfServerLabel}" else "OSCAR TLS Client",
+                    showNetToggle = state.isLoggedIn && !state.isDemoMode,
+                    isOnline = state.isOnlineConnected || state.isConnecting || state.isReconnecting,
+                    onToggleNet = {
+                        if (state.isOnlineConnected || state.isConnecting || state.isReconnecting) store.disconnectManual()
+                        else store.reconnectNow()
+                    },
+                    showLock = state.passcodeSettings.enabled && !state.isAppLocked && !state.isDemoMode,
+                    onLock = store::lockAppNow,
                     onMinimize = { windowState.isMinimized = true },
                     onToggleMaximize = {
                         windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
@@ -324,6 +359,11 @@ private fun WindowScope.UnifiedTitleBar(
     appIcon: ImageBitmap?,
     isMaximized: Boolean,
     subtitle: String,
+    showNetToggle: Boolean = false,
+    isOnline: Boolean = false,
+    onToggleNet: () -> Unit = {},
+    showLock: Boolean = false,
+    onLock: () -> Unit = {},
     onMinimize: () -> Unit,
     onToggleMaximize: () -> Unit,
     onClose: () -> Unit,
@@ -354,7 +394,24 @@ private fun WindowScope.UnifiedTitleBar(
                 Text("· $subtitle", color = palette.textSecondary, fontSize = 11.sp)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showNetToggle) {
+                Text(
+                    if (isOnline) "● Откл." else "○ Подкл.",
+                    color = if (isOnline) palette.accent else palette.statusAway,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(palette.surface)
+                        .border(0.6.dp, palette.border, RoundedCornerShape(7.dp))
+                        .jimboBouncyClickable(pressedScale = 0.9f, onClick = onToggleNet)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            if (showLock) {
+                TitleBarButton("🔒", isDanger = false, onClick = onLock)
+            }
             TitleBarButton("─", isDanger = false, onClick = onMinimize)
             TitleBarButton(if (isMaximized) "❐" else "□", isDanger = false, onClick = onToggleMaximize)
             TitleBarButton("✕", isDanger = true, onClick = onClose)

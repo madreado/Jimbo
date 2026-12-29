@@ -15,10 +15,10 @@
 
 ---
 
-## Возможности (`v1.7.0`)
+## Возможности (`v1.7.1`)
 
 - **4 живых протокола без раздувания APK:**
-  - **OSCAR / ICQ:** `icq.jimm.online:5193` (TLS 1.2+ по умолчанию) и `:5190` (plain TCP), `BUCP MD5` + `FLAP Roasted`, клиентский Rate Limiter, автопереподключение (3с / 6с / 12с), честный `SERVER_ACK`, **`BART 0x0010`** (загрузка/скачивание аватаров 64×64 ≤7 КБ с plain-TCP редиректом `TLV 0x008E`) и **`ICQ Meta 0x0015`** (анкета и поиск по UIN в `CP1251`).
+  - **OSCAR / ICQ:** `icq.jimm.online:5193` (TLS 1.2+ по умолчанию) и `:5190` (plain TCP), `BUCP MD5` + `FLAP Roasted`, клиентский Rate Limiter, автопереподключение (3с / 6с / 12с), **ручное отключение от сервера** без выхода из аккаунта, честный `SERVER_ACK`, **`BART 0x0010`** (загрузка/скачивание аватаров 64×64 ≤7 КБ с plain-TCP редиректом `TLV 0x008E`) и **`ICQ Meta 0x0015`** (анкета и поиск по UIN в `CP1251`).
   - **XMPP / Jabber (`:core:protocols`):** pure-KMP RFC 6120/6121, **STARTTLS (`5222`)** и Direct TLS (`5223`), `SASL PLAIN` (заблокирован без TLS для удалённых серверов), ростер, присутствие, `chatstates` (XEP-0085), `ping` (XEP-0199).
   - **Matrix Client-Server API v3 (`:core:protocols`):** pure-KMP поверх системного HTTPS/JSON (0 новых зависимостей), любой self-hosted homeserver (`Conduit`/`Synapse`/`Dendrite`), `/login`, `/sync`, комнаты, тайпинг, честная заглушка для E2EE-событий, `access_token` строго в RAM.
   - **LAN Mesh (`JIMBO-LAN/1`):** бессерверный Wi-Fi/LAN чат без интернета (UDP-маяк `49519` + прямой TCP `49520` с ACK и ручным вводом `IP:PORT`, без E2EE).
@@ -32,7 +32,7 @@
 - **Прыгучий интерфейс 60/120 FPS:** GPU-анимации (`bouncyPop`, `bouncyPress`, focus-pop/shake на входе, **резиновый Pull-to-Refresh** с мини-маскотом), компактная шапка списка чатов, автоисчезающие уведомления, 5 тем (`Jimbo Classic`, `Emerald Air`, `Obsidian Silk`, **`AMOLED Black`**, **`Classic QIP`**).
 - **Удобства переписки:** меню сообщений по тапу и удержанию, **реакции** (локально в SQLite), **«В Избранное»**, **«Переслать…»** с поиском, **Swipe-to-Reply** с переходом к оригиналу цитаты, честное **«Удалить только у меня»**, глобальный поиск, сортировка, разделитель «Новые сообщения».
 - **Классика Jimm/QIP и `icq.jimm.online`:** 32 X-статуса + opt-in **«Сейчас играет»**, **8 живых Canvas-Колобков (`*WALL*` и др.) + 36 Noto Animated WebP**, **13 студийных звуков Google Material Design (CC-BY 4.0)**, антиспам, бан-лист, **Группы (`11121`)**, **Каналы (`11114`)**, AI-боты `11111`/`11112`.
-- **Надёжность и безопасность:** **«Протокол Lab»** с маскированием секретов (`RedactedPacketTap`), **Rich-уведомления Android** (`MessagingStyle`, `RemoteInput`, «Прочитано»), `BootReceiver` + `stopWithTask="false"` (только при opt-in фоновом режиме), **`Share With` (`ACTION_SEND`)**, **«Настройки → О программе»**.
+- **Надёжность, приватность и безопасность:** **локальный код-пароль (Passcode Lock)** на `PBKDF2-HMAC-SHA256` (таймер автоблокировки, 🔒 и `Ctrl+L` на Desktop, скрытие текста в уведомлениях при блокировке; *блокирует интерфейс, не шифрует файл SQLite на диске*), **Windows системный трей и всплывающие уведомления** (работают и при блокировке), **«Протокол Lab»** с маскированием секретов (`RedactedPacketTap`), **Rich-уведомления Android** (`MessagingStyle`, `RemoteInput`, «Прочитано»), `BootReceiver` + `stopWithTask="false"` (только при opt-in фоновом режиме), **`Share With` (`ACTION_SEND`)**, **«Настройки → О программе»**.
 
 ---
 

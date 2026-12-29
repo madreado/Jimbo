@@ -15,6 +15,7 @@ import dev.jimmnext.domain.MediaServiceBridge
 import dev.jimmnext.domain.MediaUploadPayload
 import dev.jimmnext.domain.NoOpChatHistoryStore
 import dev.jimmnext.domain.OutboundMessage
+import dev.jimmnext.domain.PasscodeHasher
 import dev.jimmnext.domain.PeerId
 import dev.jimmnext.domain.ProtocolAdapter
 import dev.jimmnext.domain.ProtocolCapabilities
@@ -33,8 +34,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val APP_DISPLAY_NAME = "Jimbo"
-const val APP_VERSION_NAME = "1.7.0"
-const val APP_VERSION_CODE = 14
+const val APP_VERSION_NAME = "1.7.1"
+const val APP_VERSION_CODE = 15
 
 /**
  * Конфигурация подключения с экрана входа (передаётся фабрике адаптера из apps:desktopApp / apps:androidApp).
@@ -97,6 +98,14 @@ data class BannedEntryUi(
     val address: String,
     val displayName: String,
     val reason: String = "Заблокирован вручную",
+)
+
+@Immutable
+data class PasscodeSettingsUi(
+    val enabled: Boolean = false,
+    val saltHash: String? = null, // saltHex:iterations:hashHex — открытый пароль НЕ хранится
+    val autoLockMinutes: Int = 5, // 0 = выкл, иначе минуты бездействия
+    val hideNotificationText: Boolean = true,
 )
 
 @Immutable
@@ -244,6 +253,9 @@ data class MessengerUiState(
     val isConnecting: Boolean = false,
     val isOnlineConnected: Boolean = false,
     val isReconnecting: Boolean = false,
+    val isManualOffline: Boolean = false,
+    val isAppLocked: Boolean = false,
+    val passcodeSettings: PasscodeSettingsUi = PasscodeSettingsUi(),
     val isMediaAvailable: Boolean = false,
     val mediaUploadingLabel: String? = null,
     val lastNotice: String? = null,
@@ -322,6 +334,7 @@ class MessengerStore(
     private val pendingMediaPayloads = mutableMapOf<String, MediaUploadPayload>()
     private val activeMediaUploadJobs = mutableMapOf<String, Job>()
     private var noticeDismissJob: Job? = null
+    private var lastUserActivityMs: Long = 0L
 
     private fun showAutoNotice(text: String, autoDismissMs: Long = 3_000L) {
         noticeDismissJob?.cancel()
@@ -385,6 +398,7 @@ class MessengerStore(
             it.copy(
                 isConnecting = true,
                 isReconnecting = preserveHistory,
+                isManualOffline = false,
                 isOnlineConnected = false,
                 isDemoMode = false,
                 isMediaAvailable = request.protocolId == ProtocolId.OSCAR && isJimmOnlineHost(request.host) && mediaBridge != null,
@@ -474,10 +488,112 @@ class MessengerStore(
         collectorJobs = listOf(stateJob, eventsJob, connectJob)
     }
 
+    fun disconnectManual() {
+        reconnectJob?.cancel()
+        reconnectJob = null
+        disconnect()
+        presenceCache.clear()
+        _state.update {
+            it.copy(
+                isManualOffline = true,
+                isConnecting = false,
+                isReconnecting = false,
+                isOnlineConnected = false,
+                connectionError = null,
+                contacts = if (it.isDemoMode) it.contacts else it.contacts.map { c -> c.copy(statusCode = "OFFLINE", isTyping = false) },
+            )
+        }
+        appendLabLine("· MANUAL OFFLINE (сокет закрыт пользователем)")
+        showAutoNotice("Отключено от сервера (офлайн)", 2_400L)
+    }
+
     fun reconnectNow() {
         val req = lastLoginRequest ?: return
         reconnectAttempts = 0
+        _state.update { it.copy(isManualOffline = false) }
         connectLive(req, preserveHistory = true)
+    }
+
+    fun recordUserActivity() {
+        val now = clockMs()
+        if (now > 0L) lastUserActivityMs = now
+    }
+
+    fun checkAutoLockIfNeeded() {
+        val st = _state.value
+        val pc = st.passcodeSettings
+        if (!pc.enabled || pc.saltHash.isNullOrBlank() || st.isAppLocked || st.isDemoMode) return
+        if (pc.autoLockMinutes <= 0) return
+        val now = clockMs()
+        if (now <= 0L) return
+        if (lastUserActivityMs <= 0L) {
+            lastUserActivityMs = now
+            return
+        }
+        val elapsedMs = now - lastUserActivityMs
+        if (elapsedMs >= pc.autoLockMinutes * 60_000L) {
+            _state.update { it.copy(isAppLocked = true, showPresenceSheet = false) }
+        }
+    }
+
+    fun lockAppNow() {
+        val st = _state.value
+        if (st.passcodeSettings.enabled && !st.passcodeSettings.saltHash.isNullOrBlank()) {
+            _state.update { it.copy(isAppLocked = true, showPresenceSheet = false) }
+        }
+    }
+
+    fun verifyAndUnlock(pin: String): Boolean {
+        val st = _state.value
+        val ok = PasscodeHasher.verifyPasscode(pin, st.passcodeSettings.saltHash)
+        if (ok) {
+            recordUserActivity()
+            _state.update { it.copy(isAppLocked = false) }
+        }
+        return ok
+    }
+
+    fun setPasscode(pin: String, saltHex: String = PasscodeHasher.generateSaltHex()) {
+        val clean = pin.trim()
+        if (clean.length < 4) return
+        val hash = PasscodeHasher.hashPasscode(clean, saltHex = saltHex)
+        recordUserActivity()
+        _state.update {
+            it.copy(
+                passcodeSettings = it.passcodeSettings.copy(enabled = true, saltHash = hash),
+                isAppLocked = false,
+            )
+        }
+        showAutoNotice("Код-пароль включён", 2_600L)
+    }
+
+    fun disablePasscode() {
+        _state.update {
+            it.copy(
+                passcodeSettings = it.passcodeSettings.copy(enabled = false, saltHash = null),
+                isAppLocked = false,
+            )
+        }
+        showAutoNotice("Код-пароль отключён", 2_400L)
+    }
+
+    fun setAutoLockMinutes(minutes: Int) {
+        recordUserActivity()
+        _state.update { it.copy(passcodeSettings = it.passcodeSettings.copy(autoLockMinutes = minutes.coerceIn(0, 120))) }
+    }
+
+    fun setHideNotificationTextWhenLocked(hide: Boolean) {
+        _state.update { it.copy(passcodeSettings = it.passcodeSettings.copy(hideNotificationText = hide)) }
+    }
+
+    fun forgotPasscodeAndLogout() {
+        _state.update {
+            it.copy(
+                passcodeSettings = it.passcodeSettings.copy(enabled = false, saltHash = null),
+                isAppLocked = false,
+            )
+        }
+        logout()
     }
 
     fun dismissNotice() {
@@ -502,6 +618,7 @@ class MessengerStore(
 
     private fun scheduleAutoReconnect() {
         val req = lastLoginRequest ?: return
+        if (_state.value.isManualOffline) return
         if (reconnectJob?.isActive == true || reconnectAttempts >= 3) return
         val delaysMs = longArrayOf(3_000L, 6_000L, 12_000L)
         val waitMs = delaysMs[reconnectAttempts.coerceIn(0, delaysMs.lastIndex)]
@@ -510,7 +627,7 @@ class MessengerStore(
                     // Не показываем лишний red notice "Потеряна связь", т.к. статус уже виден в шапке!
                     _state.update { it.copy(isReconnecting = true) }
             delay(waitMs)
-            if (_state.value.isLoggedIn && !_state.value.isDemoMode && !_state.value.isOnlineConnected) {
+            if (_state.value.isLoggedIn && !_state.value.isDemoMode && !_state.value.isManualOffline && !_state.value.isOnlineConnected) {
                 connectLive(req, preserveHistory = true)
             }
         }
@@ -1458,9 +1575,11 @@ class MessengerStore(
         customFolders: List<FolderUi>,
         chatSortMode: ChatSortMode = ChatSortMode.ACTIVITY,
         nowPlayingEnabled: Boolean = false,
+        passcodeSettings: PasscodeSettingsUi = PasscodeSettingsUi(),
     ) {
         _state.update { st ->
             val mergedFolders = (st.folders + customFolders).distinctBy { it.id }
+            val startLocked = passcodeSettings.enabled && !passcodeSettings.saltHash.isNullOrBlank()
             st.copy(
                 selfUin = selfUin.ifBlank { st.selfUin },
                 selfXStatus = selfXStatus.ifBlank { st.selfXStatus },
@@ -1474,6 +1593,8 @@ class MessengerStore(
                 folders = mergedFolders,
                 chatSortMode = chatSortMode,
                 nowPlayingEnabled = nowPlayingEnabled,
+                passcodeSettings = passcodeSettings,
+                isAppLocked = startLocked,
             )
         }
     }
@@ -1656,9 +1777,14 @@ class MessengerStore(
                     ),
                 )
                 playSoundIfAllowed(SoundEffect.INCOMING_UH_OH, contactMuted = isMuted)
-                val senderTitle = _state.value.contacts.firstOrNull { it.id == senderId }?.displayName ?: senderId
-                if (!isMuted && _state.value.soundSettings.incomingNotifications) {
-                    onIncomingNotification(senderId, senderTitle, event.text)
+                val stNow = _state.value
+                val senderTitle = stNow.contacts.firstOrNull { it.id == senderId }?.displayName ?: senderId
+                if (!isMuted && stNow.soundSettings.incomingNotifications) {
+                    if (stNow.isAppLocked && stNow.passcodeSettings.hideNotificationText) {
+                        onIncomingNotification(senderId, "Jimbo", "Новое сообщение")
+                    } else {
+                        onIncomingNotification(senderId, senderTitle, event.text)
+                    }
                 }
             }
             is TransportEvent.MessageAcked -> {

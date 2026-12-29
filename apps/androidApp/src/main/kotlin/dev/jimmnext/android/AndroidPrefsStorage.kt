@@ -11,6 +11,7 @@ import dev.jimmnext.sharedui.ChatSortMode
 import dev.jimmnext.sharedui.FolderUi
 import dev.jimmnext.sharedui.MessengerStore
 import dev.jimmnext.sharedui.MessengerUiState
+import dev.jimmnext.sharedui.PasscodeSettingsUi
 import dev.jimmnext.sharedui.PrivacySettingsUi
 import dev.jimmnext.sharedui.SelfProfileUi
 import dev.jimmnext.sharedui.SoundSettingsUi
@@ -100,6 +101,13 @@ object AndroidPrefsStorage {
 
             val sortMode = runCatching { ChatSortMode.valueOf(p.getString("chatSortMode", "ACTIVITY")!!) }
                 .getOrDefault(ChatSortMode.ACTIVITY)
+            val passcodeHash = p.getString("passcodeHash", null)?.takeIf { it.isNotBlank() }
+            val passcode = PasscodeSettingsUi(
+                enabled = p.getBoolean("passcodeEnabled", false) && passcodeHash != null,
+                saltHash = passcodeHash,
+                autoLockMinutes = p.getInt("passcodeAutoLockMin", 5).coerceIn(0, 120),
+                hideNotificationText = p.getBoolean("passcodeHideNotif", true),
+            )
             store.applyThemeAndPrefs(
                 selfUin = p.getString("uin", "900900")!!,
                 selfXStatus = p.getString("xStatus", "☕ Кофе")!!,
@@ -113,6 +121,7 @@ object AndroidPrefsStorage {
                 customFolders = folders,
                 chatSortMode = sortMode,
                 nowPlayingEnabled = p.getBoolean("nowPlayingEnabled", false),
+                passcodeSettings = passcode,
             )
         }
     }
@@ -158,6 +167,10 @@ object AndroidPrefsStorage {
         e.putString("customFolders", state.folders.filter { it.isCustom }.joinToString("|") { it.title })
         e.putString("chatSortMode", state.chatSortMode.name)
         e.putBoolean("nowPlayingEnabled", state.nowPlayingEnabled)
+        e.putBoolean("passcodeEnabled", state.passcodeSettings.enabled)
+        e.putString("passcodeHash", state.passcodeSettings.saltHash.orEmpty())
+        e.putInt("passcodeAutoLockMin", state.passcodeSettings.autoLockMinutes)
+        e.putBoolean("passcodeHideNotif", state.passcodeSettings.hideNotificationText)
         e.apply()
     }
 }

@@ -641,8 +641,13 @@ private val MAIN_OSCAR_STATUSES = listOf(
 fun PresenceQuickModal(
     currentMainStatus: String,
     currentXStatus: String,
+    isOnlineConnected: Boolean = false,
+    isManualOffline: Boolean = false,
+    isDemoMode: Boolean = false,
     onPickMainStatus: (String) -> Unit,
     onPickXStatus: (String) -> Unit,
+    onDisconnectManual: () -> Unit = {},
+    onReconnect: () -> Unit = {},
     onClose: () -> Unit,
 ) {
     val palette = LocalJimmColors.current
@@ -756,6 +761,39 @@ fun PresenceQuickModal(
                         }
                     }
                     repeat(mainCols - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+
+            if (!isDemoMode) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isManualOffline || !isOnlineConnected) palette.accentSoft else palette.statusDnd.copy(alpha = 0.12f))
+                        .border(
+                            1.dp,
+                            if (isManualOffline || !isOnlineConnected) palette.accent.copy(alpha = 0.45f) else palette.statusDnd.copy(alpha = 0.45f),
+                            RoundedCornerShape(12.dp),
+                        )
+                        .clickable {
+                            if (isManualOffline || !isOnlineConnected) onReconnect() else onDisconnectManual()
+                            onClose()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (isManualOffline || !isOnlineConnected) "Подключиться к серверу" else "Офлайн (отключиться без выхода)",
+                        color = if (isManualOffline || !isOnlineConnected) palette.accent else palette.statusDnd,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        if (isManualOffline || !isOnlineConnected) "Онлайн" else "Сеть стоп",
+                        color = palette.textSecondary,
+                        fontSize = 11.sp,
+                    )
                 }
             }
 

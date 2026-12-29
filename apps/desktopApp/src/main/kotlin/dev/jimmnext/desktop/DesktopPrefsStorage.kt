@@ -9,6 +9,7 @@ import dev.jimmnext.sharedui.ChatSortMode
 import dev.jimmnext.sharedui.FolderUi
 import dev.jimmnext.sharedui.MessengerStore
 import dev.jimmnext.sharedui.MessengerUiState
+import dev.jimmnext.sharedui.PasscodeSettingsUi
 import dev.jimmnext.sharedui.PrivacySettingsUi
 import dev.jimmnext.sharedui.SelfProfileUi
 import dev.jimmnext.sharedui.SoundSettingsUi
@@ -90,6 +91,13 @@ object DesktopPrefsStorage {
 
             val sortMode = runCatching { ChatSortMode.valueOf(p.getProperty("chatSortMode", "ACTIVITY")) }
                 .getOrDefault(ChatSortMode.ACTIVITY)
+            val passcodeHash = p.getProperty("passcodeHash", "").takeIf { it.isNotBlank() }
+            val passcode = PasscodeSettingsUi(
+                enabled = p.getProperty("passcodeEnabled", "false").toBoolean() && passcodeHash != null,
+                saltHash = passcodeHash,
+                autoLockMinutes = p.getProperty("passcodeAutoLockMin", "5").toIntOrNull()?.coerceIn(0, 120) ?: 5,
+                hideNotificationText = p.getProperty("passcodeHideNotif", "true").toBoolean(),
+            )
             store.applyThemeAndPrefs(
                 selfUin = p.getProperty("uin", "900900"),
                 selfXStatus = p.getProperty("xStatus", "☕ Кофе"),
@@ -103,6 +111,7 @@ object DesktopPrefsStorage {
                 customFolders = customFolders,
                 chatSortMode = sortMode,
                 nowPlayingEnabled = p.getProperty("nowPlayingEnabled", "false").toBoolean(),
+                passcodeSettings = passcode,
             )
         }
     }
@@ -149,6 +158,10 @@ object DesktopPrefsStorage {
             p["customFolders"] = state.folders.filter { it.isCustom }.joinToString("|") { it.title }
             p["chatSortMode"] = state.chatSortMode.name
             p["nowPlayingEnabled"] = state.nowPlayingEnabled.toString()
+            p["passcodeEnabled"] = state.passcodeSettings.enabled.toString()
+            p["passcodeHash"] = state.passcodeSettings.saltHash.orEmpty()
+            p["passcodeAutoLockMin"] = state.passcodeSettings.autoLockMinutes.toString()
+            p["passcodeHideNotif"] = state.passcodeSettings.hideNotificationText.toString()
             prefsFile.bufferedWriter(Charsets.UTF_8).use { p.store(it, "Jimbo User Preferences (no secrets)") }
         }
     }
