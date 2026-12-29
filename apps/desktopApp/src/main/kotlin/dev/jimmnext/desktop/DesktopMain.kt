@@ -64,6 +64,7 @@ import dev.jimmnext.oscar.transport.ServerProfile
 import dev.jimmnext.platform.createPlatformOscarTransportFactory
 import dev.jimmnext.sharedui.JimmBackDispatcher
 import dev.jimmnext.sharedui.JimmNextApp
+import dev.jimmnext.sharedui.LoginConnectionRequest
 import dev.jimmnext.sharedui.MediaUiCallbacks
 import dev.jimmnext.sharedui.MessengerStore
 import dev.jimmnext.sharedui.SoundPresetUi
@@ -78,6 +79,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import org.jetbrains.skia.Image as SkiaImage
 import java.awt.FileDialog
 import java.awt.Frame
@@ -96,6 +99,7 @@ fun main() = application {
     val appScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     val transportFactory = remember { createPlatformOscarTransportFactory() }
     val soundItems = remember { DesktopSoundEngine.library.map { SoundPresetUi(it.id, it.label, it.isRecommended) } }
+    val lastAttemptedLoginRef = remember { AtomicReference<LoginConnectionRequest?>(null) }
 
     val store = remember {
         MessengerStore(
@@ -111,6 +115,7 @@ fun main() = application {
                 DesktopTrayNotifier.showNotification(senderTitle, text)
             },
             adapterFactory = { req, onLabLine ->
+                lastAttemptedLoginRef.set(req)
                 when (req.protocolId) {
                     ProtocolId.XMPP -> XmppProtocolAdapter(
                         accountId = AccountId("xmpp-${req.uin}"),
@@ -219,6 +224,31 @@ fun main() = application {
         },
     ) {
         val state by store.state.collectAsState()
+        var prevLoggedIn by remember { mutableStateOf(false) }
+
+        // Автоматический вход по сохранённой через Windows DPAPI сессии (Passcode Lock при включении остаётся закрытым!)
+        LaunchedEffect(Unit) {
+            val savedReq = withContext(Dispatchers.IO) { DesktopSessionVault.load() }
+            if (savedReq != null && !store.state.value.isLoggedIn && !store.state.value.isConnecting && !store.state.value.isDemoMode) {
+                store.connectLive(savedReq)
+            }
+        }
+
+        // Сохраняем сессию только после успешного входа; очищаем строго при явном выходе (logout / сброс код-пароля)
+        LaunchedEffect(state.isLoggedIn, state.isOnlineConnected, state.isDemoMode) {
+            if (!state.isDemoMode && state.isLoggedIn && state.isOnlineConnected) {
+                val req = lastAttemptedLoginRef.get()
+                if (req != null) {
+                    appScope.launch(Dispatchers.IO) { DesktopSessionVault.save(req) }
+                }
+            }
+            if (prevLoggedIn && !state.isLoggedIn && !state.isDemoMode) {
+                lastAttemptedLoginRef.set(null)
+                appScope.launch(Dispatchers.IO) { DesktopSessionVault.clear() }
+            }
+            prevLoggedIn = state.isLoggedIn && !state.isDemoMode
+        }
+
         LaunchedEffect(
             state.visualStyle,
             state.darkTheme,

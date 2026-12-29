@@ -65,6 +65,8 @@ import dev.jimmnext.designsystem.JimmIcons
 import dev.jimmnext.designsystem.JimmMotion
 import dev.jimmnext.designsystem.JimmVisualStyle
 import dev.jimmnext.designsystem.JimboIcon1D
+import dev.jimmnext.designsystem.JimboMascot1A
+import dev.jimmnext.designsystem.JimboMood
 import dev.jimmnext.designsystem.LocalJimmColors
 import dev.jimmnext.designsystem.LocalJimmMetrics
 
@@ -532,6 +534,28 @@ private fun SettingsAboutTab(
     onOpenLab: () -> Unit,
 ) {
     val palette = LocalJimmColors.current
+    val playfulMoods = remember {
+        listOf(
+            JimboMood.WAVE to "Привет! Нажми ещё :)",
+            JimboMood.HAPPY to "Быстрый и прыгучий!",
+            JimboMood.COOL to "TLS из коробки",
+            JimboMood.LOVE to "Спасибо, что с Jimbo!",
+            JimboMood.COFFEE to "Кофе-брейк?",
+            JimboMood.FIRE to "Pure KMP 120 FPS!",
+            JimboMood.THINK to "Найти пасхалку?",
+            JimboMood.WALL to "*WALL* классика QIP!",
+            JimboMood.FACEPALM to "Бывает и такое…",
+            JimboMood.THUMBS_UP to "Хорошего чата!",
+        )
+    }
+    var tapCount by remember { mutableStateOf(0) }
+    val activePair = remember(tapCount) {
+        when {
+            tapCount == 0 -> JimboMood.WAVE to "Потыкай в Джимбо!"
+            tapCount % 5 == 0 -> JimboMood.PARTY to "Пасхалка! Ура! ×$tapCount"
+            else -> playfulMoods[tapCount % playfulMoods.size]
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier
@@ -543,8 +567,16 @@ private fun SettingsAboutTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            JimboIcon1D(size = 64.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                JimboMascot1A(
+                    size = 82.dp,
+                    mood = activePair.first,
+                    tapTrigger = tapCount,
+                    onTap = { tapCount++ },
+                )
+                JimboIcon1D(size = 22.dp, modifier = Modifier.clip(RoundedCornerShape(6.dp)))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(APP_DISPLAY_NAME, color = palette.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     "Версия $APP_VERSION_NAME (build $APP_VERSION_CODE)",
@@ -553,6 +585,17 @@ private fun SettingsAboutTab(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text("Независимый KMP-клиент OSCAR", color = palette.textSecondary, fontSize = 12.sp)
+                Text(
+                    activePair.second,
+                    color = palette.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.accentSoft)
+                        .clickable { tapCount++ }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
             }
         }
 

@@ -30,7 +30,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
             packageName = "Jimbo"
-            packageVersion = "1.7.1"
+            packageVersion = "1.7.2"
             description = "Jimbo — multiplatform OSCAR / ICQ client"
             vendor = "Jimbo"
             windows {

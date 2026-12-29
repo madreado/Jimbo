@@ -23,6 +23,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -103,6 +105,11 @@ import dev.jimmnext.designsystem.JimmMotion
 import dev.jimmnext.designsystem.JimmTheme
 import dev.jimmnext.designsystem.JimboIcon1D
 import dev.jimmnext.designsystem.JimboMascot1A
+import dev.jimmnext.designsystem.JimboMiniEmoji
+import dev.jimmnext.designsystem.JimboMood
+import dev.jimmnext.designsystem.JimboSticker
+import dev.jimmnext.designsystem.JimboStickerCatalog
+import dev.jimmnext.designsystem.JimboStickerText
 import dev.jimmnext.designsystem.KolobokCatalog
 import dev.jimmnext.designsystem.LocalJimmColors
 import dev.jimmnext.designsystem.LocalJimmMetrics
@@ -306,7 +313,7 @@ private fun MessengerShell(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.padding(24.dp),
                         ) {
-                            JimboMascot1A(size = 104.dp)
+                            JimboMascot1A(size = 104.dp, mood = JimboMood.WAVE)
                             Text("О-оу! Погнали болтать?", color = palette.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 "Выбери собеседника слева, открой Избранное или загляни в живые группы и каналы.",
@@ -1437,8 +1444,9 @@ private fun ChatPane(
                 val isHighlighted = state.highlightMessageUid == msg.uid
                 val isSearchMatch = isHighlighted || (chatSearchQuery.isNotBlank() && msg.text.lowercase().contains(chatSearchQuery.trim().lowercase()))
                 val isSelected = msg.uid in selectedUids
-                val kolobok = remember(msg.text) { KolobokCatalog.findByExactText(msg.text) }
-                val isSingleEmoji = remember(msg.text) { kolobok == null && msg.text.trim().length in 1..4 && msg.text.trim().none { it.isLetterOrDigit() } }
+                val jimboSticker = remember(msg.text) { JimboStickerCatalog.findByExactText(msg.text) }
+                val kolobok = remember(msg.text) { if (jimboSticker == null) KolobokCatalog.findByExactText(msg.text) else null }
+                val isSingleEmoji = remember(msg.text) { jimboSticker == null && kolobok == null && msg.text.trim().length in 1..4 && msg.text.trim().none { it.isLetterOrDigit() } }
 
                 var swipeOffsetPx by remember(msg.uid) { mutableFloatStateOf(0f) }
                 val animatedSwipeX by animateFloatAsState(
@@ -1591,14 +1599,21 @@ private fun ChatPane(
                         Box {
                             val shape = jimmBubbleShape(msg.outgoing, metrics)
                             val mediaRef = remember(msg.text) { parseJimmMediaMessage(msg.text) }
-                            val inlineMeta = mediaRef == null && kolobok == null && !isSingleEmoji && msg.replyToPreview == null && msg.text.length <= 28 && '\n' !in msg.text && msg.tags.isEmpty() && msg.reactions.isEmpty()
+                            val isBorderlessSticker = jimboSticker != null && msg.replyToPreview.isNullOrBlank() && msg.tags.isEmpty()
+                            val inlineMeta = mediaRef == null && jimboSticker == null && kolobok == null && !isSingleEmoji && !JimboStickerCatalog.containsInlineShortcode(msg.text) && msg.replyToPreview == null && msg.text.length <= 28 && '\n' !in msg.text && msg.tags.isEmpty() && msg.reactions.isEmpty()
                             Column(
                                 modifier = Modifier
                                     .widthIn(max = if (isCompact) 310.dp else 480.dp)
                                     .clip(shape)
-                                    .background(if (msg.outgoing) palette.bubbleOutgoing else palette.bubbleIncoming)
-                                    .then(if (isSelected || isSearchMatch) Modifier.border(1.dp, palette.accent, shape) else Modifier)
-                                    .padding(horizontal = d.bubblePadH + 2.dp, vertical = d.bubblePadV + 1.dp),
+                                    .then(
+                                        if (isBorderlessSticker) Modifier
+                                        else Modifier.background(if (msg.outgoing) palette.bubbleOutgoing else palette.bubbleIncoming)
+                                    )
+                                    .then(if (isSelected || isSearchMatch) Modifier.border(1.2.dp, palette.accent, shape) else Modifier)
+                                    .padding(
+                                        horizontal = if (isBorderlessSticker) 2.dp else d.bubblePadH + 2.dp,
+                                        vertical = if (isBorderlessSticker) 2.dp else d.bubblePadV + 1.dp,
+                                    ),
                             ) {
                                 if (!msg.replyToPreview.isNullOrBlank()) {
                                     val jumpUid = msg.replyToUid
@@ -1665,6 +1680,24 @@ private fun ChatPane(
                                             MessageMetaRow(msg, metrics.protocolBadgeStyle, palette)
                                         }
                                     }
+                                    jimboSticker != null -> {
+                                        val stickerSize = if (isCompact) 122.dp else 136.dp
+                                        Column(
+                                            horizontalAlignment = if (msg.outgoing) Alignment.End else Alignment.Start,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            JimboSticker(spec = jimboSticker, size = stickerSize)
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(palette.surface.copy(alpha = 0.85f))
+                                                    .border(0.6.dp, palette.border, RoundedCornerShape(10.dp))
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                                            ) {
+                                                MessageMetaRow(msg, metrics.protocolBadgeStyle, palette)
+                                            }
+                                        }
+                                    }
                                     kolobok != null -> {
                                         val displaySize = if (kolobok.isClassicAction) (metrics.kolobokSizeDp * 1.45f).coerceIn(48f, 76f).dp else metrics.kolobokSizeDp.dp
                                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1680,7 +1713,7 @@ private fun ChatPane(
                                     }
                                     inlineMeta -> {
                                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                            Text(
+                                            JimboStickerText(
                                                 text = msg.text,
                                                 color = if (msg.outgoing) palette.bubbleOutgoingText else palette.bubbleIncomingText,
                                                 fontSize = if (isCompact) 14.sp else 13.sp,
@@ -1690,7 +1723,7 @@ private fun ChatPane(
                                         }
                                     }
                                     else -> {
-                                        Text(
+                                        JimboStickerText(
                                             text = msg.text,
                                             color = if (msg.outgoing) palette.bubbleOutgoingText else palette.bubbleIncomingText,
                                             fontSize = if (isCompact) 14.sp else 13.sp,
@@ -1717,18 +1750,26 @@ private fun ChatPane(
                                 }
                                 if (msg.reactions.isNotEmpty()) {
                                     Spacer(Modifier.height(4.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         msg.reactions.forEach { em ->
-                                            Text(
-                                                em,
-                                                fontSize = 13.sp,
+                                            val jimboRx = remember(em) { JimboStickerCatalog.findByReactionToken(em) }
+                                            Box(
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(10.dp))
                                                     .background(palette.accentSoft)
                                                     .border(0.6.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-                                                    .clickable { store.toggleMessageReaction(contact.id, msg.uid, em) }
+                                                    .jimboBouncyClickable(pressedScale = 0.82f) {
+                                                        store.toggleMessageReaction(contact.id, msg.uid, em)
+                                                    }
                                                     .padding(horizontal = 7.dp, vertical = 2.dp),
-                                            )
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (jimboRx != null) {
+                                                    JimboMiniEmoji(mood = jimboRx.mood, size = 18.dp)
+                                                } else {
+                                                    Text(em, fontSize = 13.sp)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1740,7 +1781,7 @@ private fun ChatPane(
                             ) {
                                 // Панель быстрых реакций (хранятся локально в SQLite до запуска JOP/1)
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -1751,13 +1792,35 @@ private fun ChatPane(
                                                 .size(34.dp)
                                                 .clip(CircleShape)
                                                 .background(if (active) palette.accentSoft else Color.Transparent)
-                                                .clickable {
+                                                .jimboBouncyClickable(pressedScale = 0.80f) {
                                                     store.toggleMessageReaction(contact.id, msg.uid, em)
                                                     contextMenuMsgUid = null
                                                 },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(em, fontSize = 17.sp)
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    JimboStickerCatalog.miniEmojis.take(6).forEach { spec ->
+                                        val active = spec.reactionToken in msg.reactions
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(if (active) palette.accentSoft else Color.Transparent)
+                                                .jimboBouncyClickable(pressedScale = 0.80f) {
+                                                    store.toggleMessageReaction(contact.id, msg.uid, spec.reactionToken)
+                                                    contextMenuMsgUid = null
+                                                },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            JimboMiniEmoji(mood = spec.mood, size = 21.dp)
                                         }
                                     }
                                 }
@@ -2422,7 +2485,7 @@ private fun SmileyPickerPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("Хиты QIP (${actionList.size})", "Все (${KolobokCatalog.all.size})", "Эмодзи").forEachIndexed { idx, title ->
+                listOf("Jimbo", "QIP", "Все", "Эмодзи").forEachIndexed { idx, title ->
                     val on = idx == selectedTab
                     Text(
                         title,
@@ -2434,8 +2497,8 @@ private fun SmileyPickerPanel(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (on) palette.accentSoft else palette.surface)
-                            .clickable { onSelectTab(idx) }
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                            .jimboBouncyClickable(pressedScale = 0.90f) { onSelectTab(idx) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -2449,8 +2512,59 @@ private fun SmileyPickerPanel(
         ) { tab ->
             when (tab) {
                 0 -> {
+                    val stickerCols = if (isCompact) 4 else 6
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Быстрый ряд мини-эмодзи Джимбо (вставляются прямо в текст или отправляются!)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            JimboStickerCatalog.miniEmojis.forEach { mini ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.surface)
+                                        .border(0.6.dp, palette.border, CircleShape)
+                                        .jimboBouncyClickable(pressedScale = 0.84f) { onPick(mini.code) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    JimboMiniEmoji(mood = mini.mood, size = 22.dp)
+                                }
+                            }
+                        }
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().height(if (isCompact) 182.dp else 156.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            items(JimboStickerCatalog.all.chunked(stickerCols)) { row ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    row.forEach { spec ->
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(13.dp))
+                                                .background(palette.surface)
+                                                .border(0.6.dp, palette.border, RoundedCornerShape(13.dp))
+                                                .jimboBouncyClickable(pressedScale = 0.88f) { onPick(spec.code) }
+                                                .padding(vertical = 6.dp, horizontal = 3.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            JimboSticker(spec = spec, size = 48.dp)
+                                            Text(spec.title, color = palette.textSecondary, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    repeat((stickerCols - row.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                    }
+                }
+                1 -> {
                     LazyColumn(modifier = Modifier.fillMaxWidth().height(if (isCompact) 186.dp else 150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(actionList.chunked(if (isCompact) 4 else 4)) { row ->
+                        items(actionList.chunked(4)) { row ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 row.forEach { spec ->
                                     Column(
@@ -2459,7 +2573,7 @@ private fun SmileyPickerPanel(
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(palette.surface)
                                             .border(0.6.dp, palette.border, RoundedCornerShape(12.dp))
-                                            .clickable { onPick(spec.code) }
+                                            .jimboBouncyClickable(pressedScale = 0.88f) { onPick(spec.code) }
                                             .padding(vertical = 7.dp, horizontal = 3.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -2473,7 +2587,7 @@ private fun SmileyPickerPanel(
                         }
                     }
                 }
-                1 -> {
+                2 -> {
                     LazyColumn(modifier = Modifier.fillMaxWidth().height(if (isCompact) 210.dp else 176.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items((actionList + allOther).chunked(cols)) { row ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2482,7 +2596,7 @@ private fun SmileyPickerPanel(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable { onPick(spec.code) }
+                                            .jimboBouncyClickable(pressedScale = 0.86f) { onPick(spec.code) }
                                             .padding(vertical = 4.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -2504,7 +2618,7 @@ private fun SmileyPickerPanel(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(9.dp))
-                                            .clickable { onPick(emoji) }
+                                            .jimboBouncyClickable(pressedScale = 0.85f) { onPick(emoji) }
                                             .padding(vertical = 5.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -2519,7 +2633,11 @@ private fun SmileyPickerPanel(
             }
         }
         Text(
-            if (instantSend) "Нажатие сразу отправляет смайл · Настройки → Оформление" else "Нажатие вставляет код в сообщение",
+            when {
+                selectedTab == 0 -> "Векторные стикеры Jimbo (*JIMBO:...*); в старых клиентах виден код"
+                instantSend -> "Нажатие сразу отправляет смайл · Настройки → Оформление"
+                else -> "Нажатие вставляет код в сообщение"
+            },
             color = palette.textSecondary,
             fontSize = 10.sp,
         )

@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jimmnext.designsystem.JimmIcons
 import dev.jimmnext.designsystem.JimboMascot1A
+import dev.jimmnext.designsystem.JimboMood
 import dev.jimmnext.designsystem.LocalJimmColors
 import dev.jimmnext.designsystem.LocalJimmMetrics
 import kotlinx.coroutines.launch
@@ -114,7 +116,16 @@ internal fun PasscodeLockOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            JimboMascot1A(size = 76.dp)
+            val lockMood = when {
+                errorText != null -> JimboMood.DIZZY
+                pin.isNotEmpty() && showPin -> JimboMood.SQUINT
+                pin.isNotEmpty() -> JimboMood.COVER_EYES
+                else -> JimboMood.SLEEP
+            }
+            val lockLook = if (pin.isNotEmpty() && showPin) {
+                Offset(((pin.length.coerceAtMost(12) / 12f) - 0.5f) * 1.0f, 0.55f)
+            } else Offset.Zero
+            JimboMascot1A(size = 82.dp, mood = lockMood, lookTarget = lockLook)
             Text("Jimbo заблокирован", color = palette.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
             Text(
                 if (hideNotificationText) "Введите код-пароль. Уведомления приходят без текста." else "Введите локальный код-пароль для доступа к чатам.",

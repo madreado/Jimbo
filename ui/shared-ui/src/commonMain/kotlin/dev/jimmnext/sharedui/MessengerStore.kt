@@ -34,8 +34,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 const val APP_DISPLAY_NAME = "Jimbo"
-const val APP_VERSION_NAME = "1.7.1"
-const val APP_VERSION_CODE = 15
+const val APP_VERSION_NAME = "1.7.2"
+const val APP_VERSION_CODE = 16
 
 /**
  * Конфигурация подключения с экрана входа (передаётся фабрике адаптера из apps:desktopApp / apps:androidApp).

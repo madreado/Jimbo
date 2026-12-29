@@ -44,6 +44,8 @@ import dev.jimmnext.designsystem.AnimatedKolobok
 import dev.jimmnext.designsystem.JimmDensityMode
 import dev.jimmnext.designsystem.JimmIcons
 import dev.jimmnext.designsystem.JimmVisualStyle
+import dev.jimmnext.designsystem.JimboMascot1A
+import dev.jimmnext.designsystem.JimboMood
 import dev.jimmnext.designsystem.KolobokKind
 import dev.jimmnext.designsystem.LocalJimmColors
 import dev.jimmnext.designsystem.ProtocolBadgeStyle
@@ -55,7 +57,38 @@ internal fun SettingsDesignTab(
     onPickKolobokFolder: ((String) -> Unit) -> Unit = {},
 ) {
     val palette = LocalJimmColors.current
+    var designTap by remember { mutableStateOf(0) }
+    val (previewMood, previewLine) = when {
+        state.metrics.reducedMotion -> JimboMood.SLEEP to "Тихий режим — анимации сведены к минимуму"
+        !state.metrics.animateKoloboks -> JimboMood.SQUINT to "Анимация Колобков и стикеров на паузе"
+        state.visualStyle == JimmVisualStyle.AMOLED_BLACK -> JimboMood.COOL to "Глубокий AMOLED — экономия OLED"
+        state.visualStyle == JimmVisualStyle.CLASSIC_QIP -> JimboMood.COFFEE to "Та самая классика QIP!"
+        state.visualStyle == JimmVisualStyle.EMERALD_AIR -> JimboMood.LOVE to "Лёгкий изумрудный стиль"
+        state.visualStyle == JimmVisualStyle.OBSIDIAN_SILK -> JimboMood.THINK to "Строгий обсидиан"
+        else -> JimboMood.HAPPY to "Фирменный стиль Jimbo Classic"
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.border, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            JimboMascot1A(
+                size = 60.dp,
+                mood = previewMood,
+                tapTrigger = designTap,
+                onTap = { designTap++ },
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Предпросмотр атмосферы", color = palette.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                Text(previewLine, color = palette.textSecondary, fontSize = 11.5.sp, maxLines = 2)
+            }
+        }
         Text("Стиль оформления", color = palette.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         val styleRows = listOf(
             listOf(

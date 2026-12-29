@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import dev.jimmnext.designsystem.JimmIcons
 import dev.jimmnext.designsystem.JimmMotion
 import dev.jimmnext.designsystem.JimboMascot1A
+import dev.jimmnext.designsystem.JimboMood
 import dev.jimmnext.designsystem.LocalJimmColors
 import dev.jimmnext.designsystem.LocalJimmMetrics
 import dev.jimmnext.designsystem.jimboBouncyClickable
@@ -174,7 +176,26 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                JimboMascot1A(size = 92.dp)
+                val loginMood = when {
+                    !state.connectionError.isNullOrBlank() -> JimboMood.DIZZY
+                    state.isConnecting -> JimboMood.PARTY
+                    passFocused && showPassword -> JimboMood.SQUINT
+                    passFocused -> JimboMood.COVER_EYES
+                    uinFocused && uin.isNotBlank() -> JimboMood.HAPPY
+                    uinFocused -> JimboMood.THINK
+                    else -> JimboMood.WAVE
+                }
+                val lookX = when {
+                    uinFocused -> ((uin.length.coerceAtMost(14) / 14f) - 0.5f) * 1.1f
+                    passFocused && showPassword -> ((password.length.coerceAtMost(14) / 14f) - 0.5f) * 0.9f
+                    else -> 0f
+                }
+                val lookY = if (uinFocused || passFocused) 0.55f else 0f
+                JimboMascot1A(
+                    size = 94.dp,
+                    mood = loginMood,
+                    lookTarget = Offset(lookX, lookY),
+                )
                 Text("Jimbo", color = palette.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Тёплый чат. Скорость 2026. TLS из коробки.", color = palette.textSecondary, fontSize = 12.5.sp)
             }
