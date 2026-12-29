@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Утверждённый единый источник правды дизайн-токенов JimmNext (ADR-004).
- * Пресет по умолчанию: Neo-Jimm Pro Dark · 24.dp пузыри · компактная плотность.
+ * Утверждённый единый источник правды дизайн-токенов Jimbo.
+ * Пресет по умолчанию: Jimbo Classic Dark · 24.dp пузыри · компактная плотность.
  */
 enum class JimmVisualStyle {
     NEO_JIMM_PRO,

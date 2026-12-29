@@ -45,7 +45,7 @@ object BucpSubtype {
 }
 
 data class ClientIdentity(
-    val name: String = "JimmNext OSCAR Client",
+    val name: String = "Jimbo OSCAR Client",
     val clientId: Int = 0x010A,
     val majorVersion: Int = 0,
     val minorVersion: Int = 1,

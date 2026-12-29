@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "JimmNext"
+rootProject.name = "Jimbo"
 
 // Этап 0–1: кроссплатформенное ядро протокола, транспорт и консольный инструмент отладки
 include(

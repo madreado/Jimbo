@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
             var pendingAvatarCallback by remember { mutableStateOf<((String) -> Unit)?>(null) }
             var pendingWavCallback by remember { mutableStateOf<((String) -> Unit)?>(null) }
 
-            // Синхронизируем цвет иконок статус-бара и навигации с темой JimmNext
+            // Синхронизируем цвет иконок статус-бара и навигации с темой Jimbo
             DisposableEffect(state.darkTheme) {
                 if (state.darkTheme) {
                     enableEdgeToEdge(

@@ -29,10 +29,12 @@ compose.desktop {
         mainClass = "dev.jimmnext.desktop.DesktopMainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-            packageName = "JimmNext"
-            packageVersion = "1.0.0"
+            packageName = "Jimbo"
+            packageVersion = "1.7.0"
+            description = "Jimbo — multiplatform OSCAR / ICQ client"
+            vendor = "Jimbo"
             windows {
-                iconFile.set(project.file("icons/jimmnext.ico"))
+                iconFile.set(project.file("icons/jimbo.ico"))
             }
         }
     }

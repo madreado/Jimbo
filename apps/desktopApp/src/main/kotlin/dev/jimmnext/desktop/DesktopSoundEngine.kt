@@ -17,7 +17,7 @@ import kotlin.math.log10
  */
 object DesktopSoundEngine {
     private val executor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "jimmnext-wav").apply { isDaemon = true }
+        Thread(r, "jimbo-wav").apply { isDaemon = true }
     }
 
     data class SoundPreset(

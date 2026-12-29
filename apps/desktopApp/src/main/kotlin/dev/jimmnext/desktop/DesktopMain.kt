@@ -219,7 +219,7 @@ fun main() = application {
                     .background(palette.background)
                     .border(1.dp, palette.border),
             ) {
-                // Единая бесшовная шапка окна в стиле Neo-Jimm Pro
+                // Единая бесшовная шапка окна в стиле Jimbo Classic
                 UnifiedTitleBar(
                     appIcon = appIconBitmap,
                     isMaximized = windowState.placement == WindowPlacement.Maximized,

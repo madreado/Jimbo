@@ -72,7 +72,7 @@ fun main(args: Array<String>) = runBlocking {
         println("[${ev.direction}] ch=0x${(ev.channel.toInt() and 0xFF).toString(16)} seq=${ev.sequence} (${ev.totalBytes}B) ${ev.summary}")
     }
 
-    println("=== JimmNext oscar-cli ($mode) -> ${profile.host}:${profile.port} tls=${profile.useTls} auth=${profile.authMode} ===")
+    println("=== Jimbo oscar-cli ($mode) -> ${profile.host}:${profile.port} tls=${profile.useTls} auth=${profile.authMode} ===")
 
     if (mode == "probe") {
         runProbe(profile, probeUin, factory, tap)

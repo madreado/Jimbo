@@ -149,7 +149,7 @@ object DesktopPrefsStorage {
             p["customFolders"] = state.folders.filter { it.isCustom }.joinToString("|") { it.title }
             p["chatSortMode"] = state.chatSortMode.name
             p["nowPlayingEnabled"] = state.nowPlayingEnabled.toString()
-            prefsFile.bufferedWriter(Charsets.UTF_8).use { p.store(it, "JimmNext User Preferences (no secrets)") }
+            prefsFile.bufferedWriter(Charsets.UTF_8).use { p.store(it, "Jimbo User Preferences (no secrets)") }
         }
     }
 }

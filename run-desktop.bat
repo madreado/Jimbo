@@ -1,5 +1,5 @@
 @echo off
 cd /d "%~dp0"
-echo Starting JimmNext Desktop (Neo-Jimm Pro)...
+echo Starting Jimbo Desktop...
 call gradlew.bat :apps:desktopApp:run --console=plain
 if errorlevel 1 pause
