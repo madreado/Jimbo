@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Безопасная зона Android Adaptive Icon (66% центр, scale 0.66) -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.68"
+        android:scaleY="0.68">
+        <!-- Симметричные жёлто-оранжевые листочки (1D Flat Classic) -->
+        <path
+            android:fillColor="#FBBF24"
+            android:pathData="M256,148 C252,104 214,70 174,84 C180,124 216,146 256,148 Z" />
+        <path
+            android:fillColor="#FB923C"
+            android:pathData="M256,148 C264,102 304,68 344,88 C332,126 294,146 256,148 Z" />
+        <!-- Основной плоский пузырь Jimbo -->
+        <group>
+            <clip-path android:pathData="M98,256 C98,172 162,142 256,142 C350,142 414,172 414,266 C414,360 348,400 256,400 C216,400 184,392 158,378 L98,416 L120,344 C105,318 98,288 98,256 Z" />
+            <path
+                android:fillColor="#22C55E"
+                android:pathData="M70,120h380v330h-380z" />
+            <path
+                android:fillColor="#16A34A"
+                android:pathData="M120,364 C180,398 296,404 420,264 L440,430 L80,430 Z" />
+            <path
+                android:fillColor="#4ADE80"
+                android:pathData="M114,200 C110,185 144,162 192,158 C240,154 278,166 280,180 C282,194 244,208 196,212 C148,216 118,214 114,200 Z" />
+        </group>
+        <!-- Выразительные глаза -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M204,225 A34,39 0 1,0 204,303 A34,39 0 1,0 204,225 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M308,225 A34,39 0 1,0 308,303 A34,39 0 1,0 308,225 Z" />
+        <path
+            android:fillColor="#0B141A"
+            android:pathData="M212,246 A18,18 0 1,0 212,282 A18,18 0 1,0 212,246 Z" />
+        <path
+            android:fillColor="#0B141A"
+            android:pathData="M316,246 A18,18 0 1,0 316,282 A18,18 0 1,0 316,246 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M219,248 A6,6 0 1,0 219,260 A6,6 0 1,0 219,248 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M323,248 A6,6 0 1,0 323,260 A6,6 0 1,0 323,248 Z" />
+        <!-- Улыбка -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M214,330 Q256,370 298,330"
+            android:strokeColor="#0B141A"
+            android:strokeLineCap="round"
+            android:strokeWidth="18" />
+    </group>
+</vector>

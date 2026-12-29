@@ -1,0 +1,56 @@
+# Gradle & Build
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Kotlin / Native / iOS
+.kotlin/
+kotlin-js-store/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+DerivedData/
+
+# Docker local state & certs
+docker/data/
+docker/certs/
+docker/.env
+
+# Secrets (НИКОГДА не коммитить реальные учётные данные!)
+*.jks
+*.keystore
+*secrets*.properties
+*.env.local
+
+# Исходные референс-документы (исключены из публичного репозитория)
+Легендарный мессенджер Jimm.pdf
+Легендарный мессенджер Jimm.docx
+
+
+# Личные референс-скриншоты с телефона (не публиковать в публичный репозиторий)
+jimm/
+
+# Сырые черновые треки из Lyria (в проект входят только чистые нарезанные .wav в resources/sounds/)
+lyria_raw/
+
+# Внутренние рабочие документы, рассуждения, история сессий и макеты обсуждения (хранятся только локально)
+AGENTS.md
+history/
+docs/*.md
+docs/adr/
+docs/branding/jimbo_1d_plus_preview.png
+docs/branding/jimbo_buddy_v2_showcase.png
+docs/branding/jimbo_icons_showcase.png

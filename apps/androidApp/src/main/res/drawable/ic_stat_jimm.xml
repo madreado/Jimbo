@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Монохромный силуэт Jimbo 1D: глаза и улыбка — настоящие прозрачные вырезы (evenOdd) для шторки Android и Material You -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M256,148 C252,104 214,70 174,84 C180,124 216,146 256,148 Z" />
+        <path
+            android:fillAlpha="0.82"
+            android:fillColor="#FFFFFF"
+            android:pathData="M256,148 C264,102 304,68 344,88 C332,126 294,146 256,148 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M98,256 C98,172 162,142 256,142 C350,142 414,172 414,266 C414,360 348,400 256,400 C216,400 184,392 158,378 L98,416 L120,344 C105,318 98,288 98,256 Z M172,260 A30,34 0 1,0 232,260 A30,34 0 1,0 172,260 Z M280,260 A30,34 0 1,0 340,260 A30,34 0 1,0 280,260 Z M206,326 C200,334 206,348 218,354 C242,368 270,368 294,354 C306,348 312,334 306,326 C298,318 286,324 278,332 C264,344 248,344 234,332 C226,324 214,318 206,326 Z" />
+    </group>
+</vector>

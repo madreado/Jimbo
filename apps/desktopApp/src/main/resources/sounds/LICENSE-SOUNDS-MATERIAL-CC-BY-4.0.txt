@@ -1,0 +1,20 @@
+Google Material Design Product Sound Resources
+Source: https://m3.material.io/styles/sound/overview (repackaged via nana-4/materia-sound-theme)
+Author: Google LLC
+License: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Included files (mat_*.wav, converted from original OGG Vorbis to 44.1kHz 16-bit PCM mono WAV for cross-platform KMP compatibility):
+- mat_notification_simple-01.wav
+- mat_notification_simple-02.wav
+- mat_notification_decorative-01.wav
+- mat_notification_decorative-02.wav
+- mat_notification_high-intensity.wav
+- mat_notification_ambient.wav
+- mat_state-change_confirm-up.wav
+- mat_state-change_confirm-down.wav
+- mat_navigation_forward-selection-minimal.wav
+- mat_hero_simple-celebration-01.wav
+- mat_hero_simple-celebration-02.wav
+- mat_alert_simple.wav
+- mat_ui_tap-variant-01.wav
